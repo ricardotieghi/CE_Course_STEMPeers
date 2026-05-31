@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a1a2e">
+<title>Pedra, Papel e Tesoura</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(160deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 32px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  h1 {
+    font-size: 1.5rem;
+    text-align: center;
+    margin-bottom: 4px;
+    letter-spacing: 0.5px;
+  }
+  .subtitle { font-size: 0.85rem; opacity: 0.7; margin-bottom: 18px; text-align: center; }
+
+  /* Seletor de modo */
+  .modes { display: flex; gap: 8px; margin-bottom: 18px; }
+  .mode-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .mode-btn.active { background: #e94560; border-color: #e94560; }
+
+  /* Placar */
+  .scoreboard {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(255,255,255,0.06);
+    padding: 12px 18px;
+    border-radius: 16px;
+    margin-bottom: 22px;
+    width: 100%;
+    max-width: 420px;
+  }
+  .score-block { text-align: center; flex: 1; }
+  .score-name { font-size: 0.78rem; opacity: 0.8; margin-bottom: 2px; }
+  .score-value { font-size: 2rem; font-weight: 700; }
+  .score-sep { font-size: 1.4rem; opacity: 0.5; }
+
+  /* Área de jogo */
+  .arena {
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+  }
+  .prompt { font-size: 1.05rem; margin-bottom: 16px; min-height: 1.4em; }
+  .player-turn { color: #ffd166; font-weight: 600; }
+
+  .choices {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .choice {
+    flex: 1;
+    max-width: 110px;
+    aspect-ratio: 1;
+    background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    font-size: 2.6rem;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: transform 0.12s, background 0.2s, border-color 0.2s;
+  }
+  .choice:active { transform: scale(0.92); }
+  .choice:hover { border-color: #e94560; }
+  .choice .label { font-size: 0.72rem; opacity: 0.8; }
+
+  /* Resultado / revelação */
+  .reveal {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin: 10px 0 18px;
+    min-height: 90px;
+  }
+  .reveal-side { text-align: center; }
+  .reveal-emoji { font-size: 3.4rem; line-height: 1; }
+  .reveal-label { font-size: 0.78rem; opacity: 0.8; margin-top: 4px; }
+  .reveal-vs { font-size: 1.1rem; opacity: 0.5; }
+
+  .result-text {
+    font-size: 1.3rem;
+    font-weight: 700;
+    min-height: 1.5em;
+    margin-bottom: 16px;
+  }
+  .win { color: #06d6a0; }
+  .lose { color: #ef476f; }
+  .tie { color: #ffd166; }
+
+  .btn {
+    background: #e94560;
+    border: none;
+    color: #fff;
+    padding: 14px 28px;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 0.12s, opacity 0.2s;
+  }
+  .btn:active { transform: scale(0.95); }
+  .btn.secondary { background: rgba(255,255,255,0.12); margin-top: 10px; }
+
+  .hidden { display: none !important; }
+
+  /* Tela de passar o telefone */
+  .pass-screen { text-align: center; padding: 30px 0; }
+  .pass-screen .big { font-size: 1.4rem; margin-bottom: 8px; }
+  .pass-screen .small { opacity: 0.75; margin-bottom: 24px; }
+
+  footer { margin-top: auto; padding-top: 24px; font-size: 0.72rem; opacity: 0.4; text-align: center; }
+</style>
+</head>
+<body>
+  <h1>✊ ✋ ✌️ Pedra, Papel e Tesoura</h1>
+  <p class="subtitle">Jogue no seu celular</p>
+
+  <div class="modes">
+    <button class="mode-btn active" id="modeCpu">🤖 Contra o PC</button>
+    <button class="mode-btn" id="modePvp">👥 2 Jogadores</button>
+  </div>
+
+  <div class="scoreboard">
+    <div class="score-block">
+      <div class="score-name" id="name1">Você</div>
+      <div class="score-value" id="score1">0</div>
+    </div>
+    <div class="score-sep">×</div>
+    <div class="score-block">
+      <div class="score-name" id="name2">PC</div>
+      <div class="score-value" id="score2">0</div>
+    </div>
+  </div>
+
+  <div class="arena">
+    <!-- Tela de escolha -->
+    <div id="choiceScreen">
+      <p class="prompt" id="prompt">Escolha sua jogada:</p>
+      <div class="choices">
+        <button class="choice" data-move="pedra">✊<span class="label">Pedra</span></button>
+        <button class="choice" data-move="papel">✋<span class="label">Papel</span></button>
+        <button class="choice" data-move="tesoura">✌️<span class="label">Tesoura</span></button>
+      </div>
+    </div>
+
+    <!-- Tela de passar o telefone (modo 2 jogadores) -->
+    <div id="passScreen" class="pass-screen hidden">
+      <p class="big">📱 Passe o telefone para</p>
+      <p class="big player-turn" id="passName">Jogador 2</p>
+      <p class="small">Sem espiar! 😄</p>
+      <button class="btn" id="passReady">Estou pronto</button>
+    </div>
+
+    <!-- Tela de resultado -->
+    <div id="resultScreen" class="hidden">
+      <div class="reveal">
+        <div class="reveal-side">
+          <div class="reveal-emoji" id="emoji1"></div>
+          <div class="reveal-label" id="rlabel1"></div>
+        </div>
+        <div class="reveal-vs">VS</div>
+        <div class="reveal-side">
+          <div class="reveal-emoji" id="emoji2"></div>
+          <div class="reveal-label" id="rlabel2"></div>
+        </div>
+      </div>
+      <p class="result-text" id="resultText"></p>
+      <button class="btn" id="playAgain">Jogar de novo</button>
+      <br>
+      <button class="btn secondary" id="resetScore">Zerar placar</button>
+    </div>
+  </div>
+
+  <footer>Boa diversão! 🎮</footer>
+
+<script>
+  const EMOJI = { pedra: "✊", papel: "✋", tesoura: "✌️" };
+  const NOME  = { pedra: "Pedra", papel: "Papel", tesoura: "Tesoura" };
+  const BEATS  = { pedra: "tesoura", papel: "pedra", tesoura: "papel" }; // X ganha de Y
+
+  let mode = "cpu";            // "cpu" ou "pvp"
+  let score = [0, 0];
+  let p1Move = null;           // jogada guardada do jogador 1 (modo pvp)
+
+  // Elementos
+  const el = id => document.getElementById(id);
+  const choiceScreen = el("choiceScreen");
+  const passScreen   = el("passScreen");
+  const resultScreen = el("resultScreen");
+
+  function setMode(m) {
+    mode = m;
+    el("modeCpu").classList.toggle("active", m === "cpu");
+    el("modePvp").classList.toggle("active", m === "pvp");
+    el("name1").textContent = "Jogador 1";
+    el("name2").textContent = m === "cpu" ? "PC" : "Jogador 2";
+    if (m === "cpu") el("name1").textContent = "Você";
+    resetRound();
+    resetScore();
+  }
+
+  function show(screen) {
+    choiceScreen.classList.add("hidden");
+    passScreen.classList.add("hidden");
+    resultScreen.classList.add("hidden");
+    screen.classList.remove("hidden");
+  }
+
+  function resetRound() {
+    p1Move = null;
+    el("prompt").innerHTML = mode === "cpu"
+      ? "Escolha sua jogada:"
+      : '<span class="player-turn">Jogador 1</span>, escolha sua jogada:';
+    show(choiceScreen);
+  }
+
+  function resetScore() {
+    score = [0, 0];
+    el("score1").textContent = "0";
+    el("score2").textContent = "0";
+  }
+
+  // Decide vencedor: 0 = empate, 1 = jogador1 ganha, 2 = jogador2 ganha
+  function decide(a, b) {
+    if (a === b) return 0;
+    return BEATS[a] === b ? 1 : 2;
+  }
+
+  function handleChoice(move) {
+    if (mode === "cpu") {
+      const cpu = ["pedra", "papel", "tesoura"][Math.floor(Math.random() * 3)];
+      finishRound(move, cpu);
+    } else {
+      if (p1Move === null) {
+        // Jogada do jogador 1 -> esconde e passa o telefone
+        p1Move = move;
+        el("passName").textContent = "Jogador 2";
+        show(passScreen);
+      } else {
+        // Jogada do jogador 2
+        finishRound(p1Move, move);
+      }
+    }
+  }
+
+  function finishRound(m1, m2) {
+    el("emoji1").textContent = EMOJI[m1];
+    el("emoji2").textContent = EMOJI[m2];
+    el("rlabel1").textContent = NOME[m1];
+    el("rlabel2").textContent = NOME[m2];
+
+    const r = decide(m1, m2);
+    const rt = el("resultText");
+    if (r === 0) {
+      rt.textContent = "Empate! 🤝";
+      rt.className = "result-text tie";
+    } else if (r === 1) {
+      score[0]++;
+      rt.textContent = mode === "cpu" ? "Você ganhou! 🎉" : "Jogador 1 ganhou! 🎉";
+      rt.className = "result-text win";
+    } else {
+      score[1]++;
+      rt.textContent = mode === "cpu" ? "O PC ganhou! 🤖" : "Jogador 2 ganhou! 🎉";
+      rt.className = "result-text " + (mode === "cpu" ? "lose" : "win");
+    }
+    el("score1").textContent = score[0];
+    el("score2").textContent = score[1];
+    show(resultScreen);
+  }
+
+  // Eventos
+  document.querySelectorAll(".choice").forEach(btn => {
+    btn.addEventListener("click", () => handleChoice(btn.dataset.move));
+  });
+  el("passReady").addEventListener("click", () => {
+    el("prompt").innerHTML = '<span class="player-turn">Jogador 2</span>, escolha sua jogada:';
+    show(choiceScreen);
+  });
+  el("playAgain").addEventListener("click", resetRound);
+  el("resetScore").addEventListener("click", () => { resetScore(); resetRound(); });
+  el("modeCpu").addEventListener("click", () => setMode("cpu"));
+  el("modePvp").addEventListener("click", () => setMode("pvp"));
+
+  // Início
+  resetRound();
+</script>
+</body>
+</html>
